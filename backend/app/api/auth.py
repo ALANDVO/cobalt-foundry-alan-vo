@@ -106,7 +106,17 @@ async def auth_callback(request: Request) -> JSONResponse:
     # Validate the id_token (checks issuer, audience, signature)
     payload = validate_id_token(id_token, expected_audience=settings.keycloak_client_id)
 
-    return JSONResponse({"detail": "login successful", "user": dict(payload)})
+    response = JSONResponse({"detail": "login successful", "user": dict(payload)})
+    # Set the id_token cookie so get_current_user can read it from cookie
+    response.set_cookie(
+        key="keycloak_id_token",
+        value=id_token,
+        httponly=True,
+        secure=not settings.debug,
+        samesite="lax",
+        path="/api/v1/auth",
+    )
+    return response
 
 
 @router.post("/logout")
