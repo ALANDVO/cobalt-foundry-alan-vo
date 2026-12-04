@@ -59,17 +59,24 @@ def _derive_scope_and_name(rel: Path) -> tuple[str, str]:
     if len(parts) <= 1:
         return ("root", "")
 
-    # Handle "skills/{scope?}/{name}/SKILL.md" layout used by gh-skill.
-    if parts[0] == "skills" and len(parts) >= 3:
-        scope = parts[1] if len(parts) >= 3 else ""
+    # Handle "skills/SKILL.md" at root - treat as root scope.
+    if parts[0] == "skills" and len(parts) == 2:
+        return ("root", "")
+
+    # Handle "skills/{scope}/{name}/SKILL.md" layout used by gh-skill.
+    # This requires at least 4 parts: skills, scope, name, SKILL.md
+    if parts[0] == "skills" and len(parts) >= 4:
+        scope = parts[1]
         name = parts[-2]
         return (scope, name)
 
-    # If the parent directory is "skills", use the grandparent as scope.
-    if parts[-2] == "skills" and len(parts) >= 3:
-        return (parts[-3], parts[-2])
+    # Handle "skills/{scope}/SKILL.md" (gh-skill 1-level deep).
+    # parts = (skills, scope, SKILL.md) → scope from parts[1], name = scope
+    if parts[0] == "skills" and len(parts) == 3:
+        scope = parts[1]
+        return (scope, scope)
 
-    # Default: first directory component is scope, last is name.
+    # Default: first directory component is scope, last directory before SKILL.md is name
     scope = parts[0] if len(parts) >= 2 else ""
     name = parts[-2]
     return (scope, name)
