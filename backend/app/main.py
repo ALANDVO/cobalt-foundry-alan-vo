@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from .api.auth import router as auth_router
 from .api.skills import router as skills_router
@@ -51,6 +52,11 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+    )
+
+    # Session middleware for PKCE code verifier storage
+    app.add_middleware(
+        SessionMiddleware("placeholder-secret-key-for-demo"),
     )
 
     app.include_router(auth_router, prefix="/auth")
