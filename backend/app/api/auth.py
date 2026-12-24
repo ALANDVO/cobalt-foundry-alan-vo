@@ -11,6 +11,7 @@ from ..core.auth import (
     get_current_user,
     require_role,
     require_any_role,
+    _is_localhost,
 )
 from ..core.config import settings
 
@@ -23,6 +24,7 @@ def login(request: Request) -> JSONResponse:
 
     Generates a PKCE code verifier / challenge, stores the verifier in a
     short-lived cookie, and redirects the user to Keycloak's authorize URL.
+    In demo mode (no Keycloak configured), uses a localhost-bound Keycloak URL.
     """
     code_verifier = generate_code_verifier()
     code_challenge = generate_code_challenge(code_verifier)
@@ -41,13 +43,22 @@ def login(request: Request) -> JSONResponse:
         "scope": "openid profile email",
     }
 
+    # Demo mode: keycloak_url not configured — use localhost bound setup
+    if settings.keycloak_url is None:
+        # Use a localhost Keycloak URL for demo mode
+        from ..core.auth import _is_localhost
+        demo_keycloak_url = "http://127.0.0.1:8080"
+        assert _is_localhost(demo_keycloak_url), "Demo mode requires localhost Keycloak"
+    else:
+        demo_keycloak_url = settings.keycloak_url
+
     import urllib.parse
 
-    authorize_url = (
-        f"{settings.keycloak_url.rstrip('/')}/realms/"
-        f"{settings.keycloak_realm or 'master'}/protocol/openid/authorize?"
-        + urllib.parse.urlencode(params)
-    )
+    # Build authorization URL - use string concatenation to avoid
+    # multi-line f-string issues
+    realm = settings.keycloak_realm or "master"
+    base_url = f"{demo_keycloak_url.rstrip('/')}/realms/{realm}/protocol/openid/authorize"
+    authorize_url = base_url + "?" + urllib.parse.urlencode(params)
 
     return JSONResponse({"authorize_url": authorize_url})
 

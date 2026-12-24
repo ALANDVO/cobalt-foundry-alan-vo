@@ -126,3 +126,27 @@ class TestJWTValidation:
                 except Exception:
                     # Expected - wrong audience in production mode
                     pass
+
+
+class TestLoginDemoMode:
+    """Tests for the login route in demo mode (no Keycloak configured).
+    """
+
+    def test_login_demo_mode_constructs_url(self, client, monkeypatch):
+        """In demo mode, login should construct a localhost authorization URL.
+        """
+        from unittest.mock import patch
+        from app.core.config import settings as cfg_settings
+        
+        with patch.object(cfg_settings, 'keycloak_url', None):
+            with patch.object(cfg_settings, 'keycloak_realm', None):
+                with patch.object(cfg_settings, 'keycloak_client_id', None):
+                    with patch.object(cfg_settings, 'keycloak_redirect_url', None):
+                        response = client.get("/auth/login")
+                        assert response.status_code == 200
+                        data = response.json()
+                        assert "authorize_url" in data
+                        # Verify the URL contains localhost
+                        assert "127.0.0.1" in data["authorize_url"] or "localhost" in data["authorize_url"]
+                        # Verify the URL is a valid Keycloak authorize URL
+                        assert "/protocol/openid/authorize" in data["authorize_url"]
