@@ -50,7 +50,10 @@ def _is_localhost(url: str | None) -> bool:
     """Check if a Keycloak URL targets localhost (demo mode only)."""
     if not url:
         return False
-    return url.rstrip("/").lower() in ("http://127.0.0.1", "http://localhost", "http://[::1]")
+    from urllib.parse import urlparse
+    parsed = urlparse(url)
+    hostname = (parsed.hostname or '').lower()
+    return hostname in ("127.0.0.1", "localhost", "[::1]")
 
 
 # Valid JWT algorithm — Keycloak RS256 by default.

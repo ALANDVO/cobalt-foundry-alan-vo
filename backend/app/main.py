@@ -56,7 +56,8 @@ def create_app() -> FastAPI:
 
     # Session middleware for PKCE code verifier storage
     app.add_middleware(
-        SessionMiddleware("placeholder-secret-key-for-demo"),
+        SessionMiddleware,
+        secret_key="placeholder-secret-key-for-demo",
     )
 
     app.include_router(auth_router, prefix="/auth")

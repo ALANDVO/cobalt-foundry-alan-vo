@@ -142,7 +142,7 @@ class TestLoginDemoMode:
             with patch.object(cfg_settings, 'keycloak_realm', None):
                 with patch.object(cfg_settings, 'keycloak_client_id', None):
                     with patch.object(cfg_settings, 'keycloak_redirect_url', None):
-                        response = client.get("/auth/login")
+                        response = client.get("/auth/api/v1/login")
                         assert response.status_code == 200
                         data = response.json()
                         assert "authorize_url" in data
