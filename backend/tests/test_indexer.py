@@ -87,3 +87,36 @@ class TestIndexRepo:
         results = indexer.search_index.search("r8")
         ids = [doc_id for doc_id, _ in results]
         assert "performance/r8-analyzer" in ids
+
+class TestSearchIndexFreshness:
+    def test_search_index_reflects_db_written_by_another_indexer(
+        self, indexer: SkillIndexer, sample_repo: Path, db_session
+    ):
+        """A non-empty cached index must not hide skills added by another writer.
+
+        The search index is documented as rebuilt from the database on demand so
+        it always reflects persisted state. When a second SkillIndexer writes new
+        rows to the shared database, an indexer whose in-memory index was already
+        built (non-empty) must still surface the newly persisted skills.
+        """
+        # First writer populates the database and this indexer's cache.
+        indexer.index_repo(str(sample_repo))
+        assert indexer.search_index.n_docs == 4
+
+        # A second, independent indexer (another request/process) adds a skill.
+        other = db_session  # same shared session/DB as the fixture
+        from app.services.indexer import SkillIndexer as _Idx
+        second = _Idx(other)
+        import tempfile
+        from pathlib import Path as _P
+        extra = _P(tempfile.mkdtemp()) / "repo"
+        (extra / "performance" / "perf-guard").mkdir(parents=True)
+        (extra / "performance" / "perf-guard" / "SKILL.md").write_text(
+            "---\nname: perf-guard\ntitle: Perf Guard\n"
+            "description: performance guard skill.\ntags: [performance]\n---\n# Perf\n"
+        )
+        second.index_repo(str(extra))
+
+        # The first indexer searches again; the new skill must be discoverable.
+        ids = [doc_id for doc_id, _ in indexer.search_index.search("perf-guard")]
+        assert "performance/perf-guard" in ids

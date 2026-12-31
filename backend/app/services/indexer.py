@@ -110,8 +110,15 @@ class SkillIndexer:
 
     @property
     def search_index(self) -> TFIDFIndex:
-        """Lazy-build the search index if it does not yet exist."""
-        if self._search_index is None:
+        """Return a search index that reflects the current database contents.
+
+        The index is rebuilt from the database whenever it has not been built
+        yet or the persisted skill count no longer matches the cached index.
+        This keeps search correct when another request or process writes new
+        skills to the shared database after this indexer's cache was built.
+        """
+        db_count = self.db.query(Skill).count()
+        if self._search_index is None or self._search_index.n_docs != db_count:
             self._search_index = self.rebuild_search_index()
         return self._search_index
 
